@@ -1,0 +1,115 @@
+/* Finance City global styles. Plain CSS, no external fonts or assets. */
+
+:root {
+  --wood-dark: #3b2614;
+  --wood-mid: #6b4423;
+  --wood-light: #c98b3e;
+  --cream: #f7ecd6;
+  --paper: #fffaf0;
+  --ink: #2a1a0d;
+  --ok: #2f7d3a;
+  --warn: #9a5b00;
+  --error: #a4262c;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--wood-dark);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: radial-gradient(circle at 30% 20%, var(--wood-mid), var(--wood-dark) 70%);
+}
+
+.shell {
+  min-height: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 3rem;
+  color: var(--cream);
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin: 8px 0 0;
+  color: var(--wood-light);
+  font-size: 1.15rem;
+}
+
+.card {
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 24px 28px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.card h2 {
+  margin-top: 0;
+  color: var(--wood-mid);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 24px;
+  margin: 0;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+code {
+  background: #efe2c4;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.92em;
+}
+
+.ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.footnote {
+  color: var(--cream);
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--wood-light);
+  outline-offset: 2px;
+}
