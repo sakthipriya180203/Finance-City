@@ -1,7 +1,15 @@
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, type WheelEvent as ReactWheelEvent } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type RefObject,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
 import * as THREE from "three";
+import { lerp, prefersReducedMotion, smoothstep } from "../../lib/motion";
 import type { AccountView } from "../../types";
 import { Building } from "./Building";
 import { layoutTown } from "./layout";
@@ -14,16 +22,40 @@ interface Props {
   onOpenAccount: (id: number) => void;
 }
 
-interface PanTarget {
+interface ControlsLike {
   target: THREE.Vector3;
   object: THREE.Object3D;
+  update: () => void;
 }
 
-/** Fits the whole town into the window, and limits how far the person can pan and zoom. */
-function CameraControls({ halfWidth, halfDepth }: { halfWidth: number; halfDepth: number }) {
+/** A short camera move toward the building that was chosen, before its account opens. */
+interface Flight {
+  id: number;
+  x: number;
+  z: number;
+  elapsed: number;
+  started: boolean;
+  startTarget: THREE.Vector3;
+  endTarget: THREE.Vector3;
+  startZoom: number;
+  endZoom: number;
+}
+
+const FLIGHT_SECONDS = 0.75;
+
+interface CameraProps {
+  halfWidth: number;
+  halfDepth: number;
+  flight: RefObject<Flight | null>;
+  onArrive: (id: number) => void;
+}
+
+/** Fits the whole town into the window, limits panning and zooming, and runs the fly-in. */
+function CameraControls({ halfWidth, halfDepth, flight, onArrive }: CameraProps) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
+  const controls = useThree((state) => state.controls) as unknown as ControlsLike | null;
 
   const fitZoom = useMemo(() => {
     const span = (2 * halfWidth + 2 * halfDepth) * Math.SQRT1_2; // width of the town on screen, in world units
@@ -42,21 +74,48 @@ function CameraControls({ halfWidth, halfDepth }: { halfWidth: number; halfDepth
   const limitZ = halfDepth * 0.5;
   const keepInside = useCallback(
     (event?: { target: unknown }) => {
-      const controls = event?.target as PanTarget | undefined;
-      if (!controls) return;
-      const x = THREE.MathUtils.clamp(controls.target.x, -limitX, limitX);
-      const z = THREE.MathUtils.clamp(controls.target.z, -limitZ, limitZ);
-      const dx = x - controls.target.x;
-      const dz = z - controls.target.z;
+      // The fly-in moves the camera on purpose, so the pan limits must not fight it.
+      if (flight.current) return;
+      const active = event?.target as ControlsLike | undefined;
+      if (!active) return;
+      const x = THREE.MathUtils.clamp(active.target.x, -limitX, limitX);
+      const z = THREE.MathUtils.clamp(active.target.z, -limitZ, limitZ);
+      const dx = x - active.target.x;
+      const dz = z - active.target.z;
       if (dx !== 0 || dz !== 0) {
-        controls.target.x = x;
-        controls.target.z = z;
-        controls.object.position.x += dx;
-        controls.object.position.z += dz;
+        active.target.x = x;
+        active.target.z = z;
+        active.object.position.x += dx;
+        active.object.position.z += dz;
       }
     },
-    [limitX, limitZ],
+    [limitX, limitZ, flight],
   );
+
+  useFrame((_, delta) => {
+    const current = flight.current;
+    if (!current || !controls) return;
+    if (!current.started) {
+      current.started = true;
+      current.startTarget.copy(controls.target);
+      current.endTarget.set(current.x, 0.8, current.z);
+      current.startZoom = camera.zoom;
+      current.endZoom = fitZoom * 2.4;
+    }
+    current.elapsed += Math.min(delta, 0.05);
+    const t = Math.min(1, current.elapsed / FLIGHT_SECONDS);
+    const e = smoothstep(t);
+    controls.target.lerpVectors(current.startTarget, current.endTarget, e);
+    camera.zoom = lerp(current.startZoom, current.endZoom, e);
+    camera.updateProjectionMatrix();
+    controls.update();
+    if (t >= 1) {
+      flight.current = null;
+      onArrive(current.id);
+    } else {
+      invalidate();
+    }
+  });
 
   return (
     <OrbitControls
@@ -75,8 +134,10 @@ function CameraControls({ halfWidth, halfDepth }: { halfWidth: number; halfDepth
 
 function Town({ accounts, currencyCode, showLabels, onOpenAccount }: Props) {
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
   const layout = useMemo(() => layoutTown(accounts), [accounts]);
   const { halfWidth, halfDepth } = layout;
+  const flight = useRef<Flight | null>(null);
 
   // A sign sits on top of the canvas and would swallow the mouse wheel, so pass it on.
   const forwardWheel = useCallback(
@@ -84,6 +145,31 @@ function Town({ accounts, currencyCode, showLabels, onOpenAccount }: Props) {
       gl.domElement.dispatchEvent(new WheelEvent("wheel", event.nativeEvent));
     },
     [gl],
+  );
+
+  // Choosing a building zooms toward it first, then opens its account.
+  const startFlight = useCallback(
+    (id: number) => {
+      if (flight.current) return;
+      const place = layout.placements.find((p) => p.account.id === id);
+      if (!place || prefersReducedMotion()) {
+        onOpenAccount(id);
+        return;
+      }
+      flight.current = {
+        id,
+        x: place.x,
+        z: place.z,
+        elapsed: 0,
+        started: false,
+        startTarget: new THREE.Vector3(),
+        endTarget: new THREE.Vector3(),
+        startZoom: 1,
+        endZoom: 1,
+      };
+      invalidate();
+    },
+    [layout, onOpenAccount, invalidate],
   );
 
   return (
@@ -111,11 +197,11 @@ function Town({ accounts, currencyCode, showLabels, onOpenAccount }: Props) {
           rotationY={place.rotationY}
           currencyCode={currencyCode}
           showLabels={showLabels}
-          onOpen={onOpenAccount}
+          onOpen={startFlight}
           onWheel={forwardWheel}
         />
       ))}
-      <CameraControls halfWidth={halfWidth} halfDepth={halfDepth} />
+      <CameraControls halfWidth={halfWidth} halfDepth={halfDepth} flight={flight} onArrive={onOpenAccount} />
     </>
   );
 }

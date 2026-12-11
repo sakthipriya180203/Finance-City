@@ -31,7 +31,7 @@ export function Field({ label, error, hint, required, children }: FieldProps) {
       </label>
       {children(id, describedBy)}
       {hint ? (
-        <p id={hintId} className="field-hint">
+        <p id={hintId} className="hint">
           {hint}
         </p>
       ) : null}
@@ -43,4 +43,5 @@ export function Field({ label, error, hint, required, children }: FieldProps) {
     </div>
   );
 }
+
 export default Field;

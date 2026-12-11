@@ -9,8 +9,13 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   cash: "Cash",
 };
 
-// The four building looks, in the same order as the reference image (blue, red, purple, green).
-export const THEME_LABELS: string[] = ["Blue roof", "Red roof", "Purple roof", "Green roof"];
+// The four building designs, in the same order as the palettes in town/Building.tsx.
+export const THEME_LABELS: string[] = [
+  "Classic bank (red roof)",
+  "Glass tower (blue-grey)",
+  "Clock tower (green roof)",
+  "Domed bank (teal dome)",
+];
 
 export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   payment: "Payment",

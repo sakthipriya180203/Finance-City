@@ -29,7 +29,7 @@ describe("formatMoney", () => {
     expect(formatMoney(0, "INR")).toBe("₹0.00");
     expect(formatMoney(100000000, "INR")).toBe("₹10,00,000.00");
     expect(formatMoney(-150000, "INR")).toBe("-₹1,500.00");
-    expect(formatMoney(10000000000000, "INR")).toBe("₹10,00,00,00,00,000.00");
+    expect(formatMoney(10000000000000, "INR")).toBe("₹1,00,00,00,00,000.00");
   });
 
   it("formats other currencies with western grouping", () => {
