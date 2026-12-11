@@ -16,7 +16,7 @@ interface FieldProps {
   children: (id: string, describedBy: string | undefined) => ReactNode;
 }
 
-export default function Field({ label, error, hint, required, children }: FieldProps) {
+export function Field({ label, error, hint, required, children }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -43,3 +43,4 @@ export default function Field({ label, error, hint, required, children }: FieldP
     </div>
   );
 }
+export default Field;

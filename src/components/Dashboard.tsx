@@ -7,6 +7,7 @@ import type { AccountView, Summary } from "../types";
 import { AccountFormDialog } from "./AccountFormDialog";
 import { DataHealth } from "./DataHealth";
 import { ConfirmDialog } from "./Modal";
+import { TownView } from "./TownView";
 
 interface Props {
   currencyCode: string;
@@ -20,6 +21,27 @@ type Dialog =
   | { kind: "delete"; account: AccountView }
   | null;
 
+type HomeMode = "town" | "list";
+
+// Only the screen layout choice is remembered here (never any financial data).
+const MODE_KEY = "financeCity.homeView";
+
+function loadMode(): HomeMode {
+  try {
+    return window.localStorage.getItem(MODE_KEY) === "list" ? "list" : "town";
+  } catch {
+    return "town";
+  }
+}
+
+function saveMode(mode: HomeMode) {
+  try {
+    window.localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // The choice just will not be remembered. Nothing else is affected.
+  }
+}
+
 function periodLabel(range: DateRange): string {
   if (!range.from && !range.to) return "All time";
   const from = range.from ? formatDate(range.from) : "the beginning";
@@ -28,6 +50,7 @@ function periodLabel(range: DateRange): string {
 }
 
 export function Dashboard({ currencyCode, onOpenAccount }: Props) {
+  const [mode, setMode] = useState<HomeMode>(loadMode);
   const [preset, setPreset] = useState<RangePreset>("all");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
@@ -68,6 +91,11 @@ export function Dashboard({ currencyCode, onOpenAccount }: Props) {
 
   const reload = () => setReloadKey((key) => key + 1);
   const money = (minor: number) => formatMoney(minor, currencyCode);
+
+  function chooseMode(next: HomeMode) {
+    setMode(next);
+    saveMode(next);
+  }
 
   function closeDialog() {
     setDialog(null);
@@ -182,12 +210,31 @@ export function Dashboard({ currencyCode, onOpenAccount }: Props) {
       <section className="card" aria-labelledby="accounts-heading">
         <div className="card-head">
           <h2 id="accounts-heading">Bank accounts</h2>
-          <button type="button" className="btn" onClick={() => setDialog({ kind: "add" })}>
-            Add bank account
-          </button>
+          <div className="card-head-actions">
+            <div className="view-toggle" role="group" aria-label="How to show your accounts">
+              <button type="button" aria-pressed={mode === "town"} onClick={() => chooseMode("town")}>
+                Town
+              </button>
+              <button type="button" aria-pressed={mode === "list"} onClick={() => chooseMode("list")}>
+                List
+              </button>
+            </div>
+            <button type="button" className="btn" onClick={() => setDialog({ kind: "add" })}>
+              Add bank account
+            </button>
+          </div>
         </div>
 
-        {summary && summary.accounts.length === 0 ? (
+        {mode === "town" && summary ? (
+          <TownView
+            accounts={summary.accounts}
+            currencyCode={currencyCode}
+            onOpenAccount={onOpenAccount}
+            onAddAccount={() => setDialog({ kind: "add" })}
+          />
+        ) : null}
+
+        {mode === "list" && summary && summary.accounts.length === 0 ? (
           <p className="empty">
             {includeArchived
               ? "There are no accounts yet."
@@ -195,7 +242,7 @@ export function Dashboard({ currencyCode, onOpenAccount }: Props) {
           </p>
         ) : null}
 
-        {summary && summary.accounts.length > 0 ? (
+        {mode === "list" && summary && summary.accounts.length > 0 ? (
           <div className="table-wrap">
             <table className="table">
               <caption className="sr-only">Bank accounts and their balances</caption>
@@ -267,6 +314,9 @@ export function Dashboard({ currencyCode, onOpenAccount }: Props) {
           </div>
         ) : null}
         <p className="sub">
+          {mode === "town"
+            ? "To edit, archive, restore or delete an account, switch to List view. "
+            : ""}
           Accounts with transactions can only be archived, which keeps their history. Only empty accounts can be
           deleted.
         </p>

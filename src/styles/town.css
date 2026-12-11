@@ -1,0 +1,188 @@
+/* Town view and view toggle. Plain CSS, no external assets. */
+
+.card-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 2px solid var(--wood-mid, #6b4423);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.view-toggle button {
+  border: none;
+  background: transparent;
+  color: var(--wood-mid, #6b4423);
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-toggle button[aria-pressed="true"] {
+  background: var(--wood-mid, #6b4423);
+  color: var(--cream, #f7ecd6);
+}
+
+.view-toggle button:not([aria-pressed="true"]):hover {
+  background: #efe2c4;
+}
+
+.town {
+  position: relative;
+  height: clamp(420px, 62vh, 680px);
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(#f9ecd0, #e9cc93);
+  border: 1px solid #d9bf8a;
+}
+
+.town canvas {
+  display: block;
+}
+
+.town-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--wood-mid, #6b4423);
+  font-weight: 600;
+}
+
+.town-empty {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 340px;
+  padding: 20px 24px;
+  text-align: center;
+  background: var(--paper, #fffaf0);
+  border: 2px solid var(--wood-mid, #6b4423);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(59, 38, 20, 0.3);
+  z-index: 6;
+}
+
+.town-empty p {
+  margin: 0 0 14px;
+}
+
+.town-hint {
+  margin: 8px 2px 0;
+  font-size: 0.9rem;
+  color: var(--wood-mid, #6b4423);
+}
+
+.town-fallback {
+  margin: 16px;
+}
+
+/* The wooden nameplate above each building. */
+.town-sign {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 120px;
+  max-width: 200px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  background: var(--paper, #fffaf0);
+  color: var(--ink, #2a1a0d);
+  border: 2px solid var(--wood-mid, #6b4423);
+  border-radius: 8px;
+  box-shadow: 0 3px 8px rgba(59, 38, 20, 0.3);
+  font: inherit;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.12s, opacity 0.12s;
+}
+
+.town-sign::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-top-color: var(--wood-mid, #6b4423);
+}
+
+.town-sign:hover,
+.town-sign.active {
+  background: #fff3cf;
+}
+
+.town-sign:focus-visible {
+  outline: 3px solid var(--wood-light, #c98b3e);
+  outline-offset: 3px;
+}
+
+.town-sign.concealed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.town-sign.archived {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+.town-sign-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.town-sign-bank {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.town-sign-balance {
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-sign {
+    transition: none;
+  }
+}
+
+.town-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+}
+
+.town-toggle {
+  padding: 7px 14px;
+  background: var(--paper, #fffaf0);
+  color: var(--wood-mid, #6b4423);
+  border: 2px solid var(--wood-mid, #6b4423);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(59, 38, 20, 0.25);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.town-toggle[aria-pressed="true"] {
+  background: var(--wood-mid, #6b4423);
+  color: var(--cream, #f7ecd6);
+}

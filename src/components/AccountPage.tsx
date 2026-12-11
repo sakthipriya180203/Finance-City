@@ -3,6 +3,7 @@ import { api, errorMessage } from "../api";
 import { ACCOUNT_TYPE_LABELS, TRANSACTION_TYPE_LABELS } from "../labels";
 import { formatDate, formatMoney, transactionSign } from "../lib/format";
 import type { AccountView, Category, TransactionFilter, TransactionPage, TransactionRecord, TransactionType } from "../types";
+import { BankRoomView } from "./BankRoomView";
 import { Field } from "./Field";
 import { ConfirmDialog } from "./Modal";
 import { TransactionFormDialog } from "./TransactionFormDialog";
@@ -205,6 +206,8 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
         {canChange && targets.length === 0 ? (
           <p className="sub">Transfers become available once you have another active account.</p>
         ) : null}
+
+        <BankRoomView theme={account.theme} />
 
         <div className="cards inner">
           <div className="stat">
