@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 ### Added
+- Stage 6: clickable desk objects in the 3D bank room. The in-tray opens "Add payment", the
+  out-tray opens "Add expense", the ledger jumps to the transaction history and the calculator
+  (or laptop) jumps to the account summary. Objects light up and show a label on hover, and the
+  matching "Add payment" / "Add expense" buttons light up their desk object too. Payment and
+  expense objects are disabled on archived accounts. Desk layout is checked by automated tests
+  (nothing overlaps, everything stays on the desk top).
 - Stage 5: 3D bank room on every account page with four looks matching the four building
   styles (wooden floor, panelled walls, window, bookshelf, plant, desk with lamp, ledger,
   nameplate, cup, calculator or laptop, wooden or leather chair), camera entrance animation,

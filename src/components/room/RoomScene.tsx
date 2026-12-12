@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Vector3 } from "three";
 import { easeOutCubic, prefersReducedMotion } from "../../lib/motion";
 import type { V3 } from "../town/parts";
+import type { DeskAction } from "./deskLayout";
 import { Chair, Desk } from "./Desk";
 import { Room } from "./Room";
 import { lookFor } from "./variants";
@@ -70,8 +71,18 @@ function CameraRig({ onSettled }: { onSettled: () => void }) {
   return null;
 }
 
+interface Props {
+  theme: number;
+  /** Which desk object is lit up. */
+  active: DeskAction | null;
+  /** Which desk actions are allowed right now. */
+  enabled: Record<DeskAction, boolean>;
+  onHover: (action: DeskAction | null) => void;
+  onChoose: (action: DeskAction) => void;
+}
+
 /** The 3D bank room. Loaded on demand and drawn only when something changes. */
-export function RoomScene({ theme }: { theme: number }) {
+export function RoomScene({ theme, active, enabled, onHover, onChoose }: Props) {
   const look = lookFor(theme);
   const [settled, setSettled] = useState(false);
   const handleSettled = useCallback(() => setSettled(true), []);
@@ -98,7 +109,7 @@ export function RoomScene({ theme }: { theme: number }) {
         shadow-camera-far={30}
       />
       <Room look={look} />
-      <Desk look={look} />
+      <Desk look={look} active={active} enabled={enabled} ready={settled} onHover={onHover} onChoose={onChoose} />
       <Chair look={look} />
       <OrbitControls
         makeDefault

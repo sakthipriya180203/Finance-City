@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+import type { DeskAction } from "./room/deskLayout";
 import "../styles/room.css";
 
 // The 3D code (three.js) is only downloaded when a room is first shown.
@@ -28,9 +29,16 @@ class RoomBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 interface Props {
   /** The account's building style (0 to 3). It also chooses the room's look. */
   theme: number;
+  /** Which desk object is lit up (the pointer is over it, or its matching button is hovered or focused). */
+  active: DeskAction | null;
+  /** Which desk actions are allowed right now. */
+  enabled: Record<DeskAction, boolean>;
+  onActiveChange: (action: DeskAction | null) => void;
+  /** A desk object was clicked. */
+  onAction: (action: DeskAction) => void;
 }
 
-export function BankRoomView({ theme }: Props) {
+export function BankRoomView({ theme, active, enabled, onActiveChange, onAction }: Props) {
   const [plays, setPlays] = useState(0);
 
   return (
@@ -39,11 +47,18 @@ export function BankRoomView({ theme }: Props) {
         <div
           className="room"
           role="img"
-          aria-label="Illustration of this bank's room: a wooden desk and chair, bookshelf, window and plant. It is decorative. Every action is available with the buttons and tables on this page."
+          aria-label="Illustration of this bank's room: a wooden desk with an in-tray, out-tray, ledger and calculator or laptop, a chair, bookshelf, window and plant. The desk objects can be clicked as a shortcut, but every action is also available with the buttons and tables on this page."
         >
           <RoomBoundary>
             <Suspense fallback={<p className="room-status">Furnishing the room…</p>}>
-              <RoomScene key={plays} theme={theme} />
+              <RoomScene
+                key={plays}
+                theme={theme}
+                active={active}
+                enabled={enabled}
+                onHover={onActiveChange}
+                onChoose={onAction}
+              />
             </Suspense>
           </RoomBoundary>
         </div>
@@ -53,7 +68,10 @@ export function BankRoomView({ theme }: Props) {
           </button>
         </div>
       </div>
-      <p className="room-hint">Drag to look around the room. All account actions are the buttons above.</p>
+      <p className="room-hint">
+        Drag to look around. Click the in-tray to add a payment, the out-tray to add an expense, the ledger to see the
+        history, or the calculator (or laptop) for the summary. The buttons on this page do the same.
+      </p>
     </>
   );
 }

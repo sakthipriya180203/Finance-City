@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Ball, Box, Cylinder } from "../town/parts";
+import { SPOTS, SURFACE_Y, type DeskAction } from "./deskLayout";
+import { Hotspot } from "./Hotspot";
 import type { RoomLook } from "./variants";
 
 /** Draws text onto a small texture, so no font file is ever downloaded. */
@@ -28,9 +30,12 @@ function useLabelTexture(text: string): THREE.CanvasTexture {
   return texture;
 }
 
+// The objects below are drawn around their own centre, standing on the desk top (y = 0).
+// Their places on the desk come from deskLayout.ts.
+
 function Lamp() {
   return (
-    <group position={[-1.25, 1.06, -0.4]}>
+    <group>
       <Cylinder radius={0.17} height={0.05} position={[0, 0.025, 0]} color="#d9b25a" />
       <Cylinder radius={0.03} height={0.55} segments={8} position={[0, 0.3, 0]} color="#d9b25a" />
       <Cylinder
@@ -52,7 +57,7 @@ function Lamp() {
 function Ledger() {
   const lines = [0, 1, 2, 3, 4, 5];
   return (
-    <group position={[0.1, 1.06, -0.1]}>
+    <group>
       <Box size={[1.3, 0.03, 0.86]} position={[0, 0.015, 0]} color="#7a2e2e" />
       <Box size={[0.6, 0.03, 0.78]} position={[-0.31, 0.045, 0]} rotation={[0, 0, 0.035]} color="#fffaf0" />
       <Box size={[0.6, 0.03, 0.78]} position={[0.31, 0.045, 0]} rotation={[0, 0, -0.035]} color="#fffaf0" />
@@ -71,7 +76,7 @@ function Calculator() {
   const rows = [0, 1, 2, 3];
   const cols = [0, 1, 2];
   return (
-    <group position={[1.0, 1.06, 0.05]}>
+    <group>
       <Box size={[0.42, 0.06, 0.6]} position={[0, 0.03, 0]} color="#2b2b2b" />
       <Box
         size={[0.34, 0.012, 0.12]}
@@ -96,7 +101,7 @@ function Calculator() {
 
 function Laptop() {
   return (
-    <group position={[0.95, 1.06, 0]}>
+    <group>
       <Box size={[0.8, 0.03, 0.55]} position={[0, 0.015, 0]} color="#8d8d92" />
       <group position={[0, 0.03, -0.26]} rotation={[-0.3, 0, 0]}>
         <Box size={[0.8, 0.5, 0.025]} position={[0, 0.25, 0]} color="#8d8d92" />
@@ -115,7 +120,7 @@ function Laptop() {
 function Nameplate() {
   const texture = useLabelTexture("Accounts");
   return (
-    <group position={[-0.5, 1.06, 0.42]} rotation={[-0.2, 0, 0]}>
+    <group rotation={[-0.2, 0, 0]}>
       <Box size={[0.72, 0.18, 0.04]} position={[0, 0.09, 0]} color="#3b2614" />
       <mesh position={[0, 0.09, 0.022]}>
         <planeGeometry args={[0.64, 0.16]} />
@@ -127,7 +132,7 @@ function Nameplate() {
 
 function CoffeeCup() {
   return (
-    <group position={[0.7, 1.06, 0.48]}>
+    <group>
       <Cylinder radius={0.13} height={0.02} segments={16} position={[0, 0.01, 0]} color="#fffaf0" />
       <Cylinder radius={0.075} height={0.1} segments={16} position={[0, 0.07, 0]} color="#fffaf0" />
       <Cylinder radius={0.065} height={0.01} segments={16} position={[0, 0.12, 0]} color="#4a2c14" />
@@ -136,8 +141,63 @@ function CoffeeCup() {
   );
 }
 
+interface TrayProps {
+  width: number;
+  depth: number;
+  papers: number;
+  /** Colour of the small tab on the top sheet: green for money in, red for money out. */
+  tab: string;
+}
+
+/** A wooden paper tray. The in-tray (money in) and out-tray (money out) differ in size and tab colour. */
+function Tray({ width, depth, papers, tab }: TrayProps) {
+  const sheets = Array.from({ length: papers }, (_, index) => index);
+  const top = 0.045 + papers * 0.014;
+  return (
+    <group>
+      <Box size={[width, 0.04, depth]} position={[0, 0.02, 0]} color="#4a2c14" />
+      {[-1, 1].map((side) => (
+        <Box key={`f${side}`} size={[width, 0.1, 0.03]} position={[0, 0.07, side * (depth / 2 - 0.015)]} color="#6b4423" />
+      ))}
+      {[-1, 1].map((side) => (
+        <Box
+          key={`s${side}`}
+          size={[0.03, 0.1, depth - 0.06]}
+          position={[side * (width / 2 - 0.015), 0.07, 0]}
+          color="#6b4423"
+        />
+      ))}
+      {sheets.map((index) => (
+        <Box
+          key={index}
+          size={[width - 0.16, 0.012, depth - 0.14]}
+          position={[0, 0.05 + index * 0.014, 0]}
+          rotation={[0, (index - papers / 2) * 0.05, 0]}
+          color={index % 2 === 0 ? "#fffaf0" : "#f1e7cc"}
+        />
+      ))}
+      <Box size={[0.12, 0.015, 0.2]} position={[width / 2 - 0.2, top + 0.01, 0]} color={tab} />
+    </group>
+  );
+}
+
+interface DeskProps {
+  look: RoomLook;
+  /** Which desk object is lit up (hovered here, or its matching button is hovered or focused). */
+  active: DeskAction | null;
+  /** Which actions are allowed right now. */
+  enabled: Record<DeskAction, boolean>;
+  /** False while the entrance animation runs. */
+  ready: boolean;
+  onHover: (action: DeskAction | null) => void;
+  onChoose: (action: DeskAction) => void;
+}
+
 /** The wooden desk and everything on it. Its front (drawers and kneehole) faces the camera. */
-export function Desk({ look }: { look: RoomLook }) {
+export function Desk({ look, active, enabled, ready, onHover, onChoose }: DeskProps) {
+  const shared = { ready, onHover, onChoose };
+  const summarySpot = look.laptop ? SPOTS.laptop : SPOTS.calculator;
+
   return (
     <group position={[0, 0, -0.6]}>
       <Box size={[3.4, 0.12, 1.5]} position={[0, 1.0, 0]} color={look.desk} />
@@ -155,11 +215,58 @@ export function Desk({ look }: { look: RoomLook }) {
       ))}
       <Box size={[1.4, 0.72, 0.05]} position={[0, 0.58, -0.6]} color={look.deskDark} />
 
-      <Lamp />
-      <Ledger />
-      {look.laptop ? <Laptop /> : <Calculator />}
-      <Nameplate />
-      <CoffeeCup />
+      {/* Decoration */}
+      <group position={[SPOTS.lamp.x, SURFACE_Y, SPOTS.lamp.z]}>
+        <Lamp />
+      </group>
+      <group position={[SPOTS.nameplate.x, SURFACE_Y, SPOTS.nameplate.z]}>
+        <Nameplate />
+      </group>
+      <group position={[SPOTS.cup.x, SURFACE_Y, SPOTS.cup.z]}>
+        <CoffeeCup />
+      </group>
+
+      {/* Clickable objects: each one does a real job on the account page */}
+      <Hotspot
+        action="payment"
+        spot={SPOTS.inTray}
+        height={0.3}
+        active={active === "payment"}
+        enabled={enabled.payment}
+        {...shared}
+      >
+        <Tray width={SPOTS.inTray.width} depth={SPOTS.inTray.depth} papers={5} tab="#3f7a4a" />
+      </Hotspot>
+      <Hotspot
+        action="expense"
+        spot={SPOTS.outTray}
+        height={0.3}
+        active={active === "expense"}
+        enabled={enabled.expense}
+        {...shared}
+      >
+        <Tray width={SPOTS.outTray.width} depth={SPOTS.outTray.depth} papers={2} tab="#a4262c" />
+      </Hotspot>
+      <Hotspot
+        action="history"
+        spot={SPOTS.ledger}
+        height={0.2}
+        active={active === "history"}
+        enabled={enabled.history}
+        {...shared}
+      >
+        <Ledger />
+      </Hotspot>
+      <Hotspot
+        action="summary"
+        spot={summarySpot}
+        height={look.laptop ? 0.6 : 0.2}
+        active={active === "summary"}
+        enabled={enabled.summary}
+        {...shared}
+      >
+        {look.laptop ? <Laptop /> : <Calculator />}
+      </Hotspot>
     </group>
   );
 }

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ACCOUNT_TYPE_LABELS, TRANSACTION_TYPE_LABELS } from "../labels";
 import { formatDate, formatMoney, transactionSign } from "../lib/format";
+import { scrollToAndFocus } from "../lib/scroll";
 import type { AccountView, Category, TransactionFilter, TransactionPage, TransactionRecord, TransactionType } from "../types";
 import { BankRoomView } from "./BankRoomView";
 import { Field } from "./Field";
 import { ConfirmDialog } from "./Modal";
+import type { DeskAction } from "./room/deskLayout";
 import { TransactionFormDialog } from "./TransactionFormDialog";
 import { TransferFormDialog } from "./TransferFormDialog";
 
@@ -47,6 +49,7 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
   const [dialog, setDialog] = useState<Dialog>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deskActive, setDeskActive] = useState<DeskAction | null>(null);
 
   const money = (minor: number) => formatMoney(minor, currencyCode);
   const reload = () => setReloadKey((key) => key + 1);
@@ -156,6 +159,20 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
 
   const canChange = !account.isArchived;
   const filtersActive = Object.values(filters).some((value) => value !== "") || searchInput !== "";
+  const deskEnabled: Record<DeskAction, boolean> = {
+    payment: canChange,
+    expense: canChange,
+    history: true,
+    summary: true,
+  };
+
+  // The desk objects in the 3D room are shortcuts to things this page already does.
+  function handleDeskAction(action: DeskAction) {
+    if (action === "payment") setDialog({ kind: "new", txKind: "payment" });
+    else if (action === "expense") setDialog({ kind: "new", txKind: "expense" });
+    else if (action === "history") scrollToAndFocus("history-heading");
+    else scrollToAndFocus("account-summary");
+  }
 
   return (
     <>
@@ -179,6 +196,10 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
               className="btn"
               disabled={!canChange}
               onClick={() => setDialog({ kind: "new", txKind: "payment" })}
+              onMouseEnter={() => setDeskActive("payment")}
+              onMouseLeave={() => setDeskActive(null)}
+              onFocus={() => setDeskActive("payment")}
+              onBlur={() => setDeskActive(null)}
             >
               Add payment
             </button>
@@ -187,6 +208,10 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
               className="btn"
               disabled={!canChange}
               onClick={() => setDialog({ kind: "new", txKind: "expense" })}
+              onMouseEnter={() => setDeskActive("expense")}
+              onMouseLeave={() => setDeskActive(null)}
+              onFocus={() => setDeskActive("expense")}
+              onBlur={() => setDeskActive(null)}
             >
               Add expense
             </button>
@@ -207,9 +232,15 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
           <p className="sub">Transfers become available once you have another active account.</p>
         ) : null}
 
-        <BankRoomView theme={account.theme} />
+        <BankRoomView
+          theme={account.theme}
+          active={deskActive}
+          enabled={deskEnabled}
+          onActiveChange={setDeskActive}
+          onAction={handleDeskAction}
+        />
 
-        <div className="cards inner">
+        <div className="cards inner" id="account-summary" tabIndex={-1} role="group" aria-label="Account summary">
           <div className="stat">
             <span className="stat-label">Current balance</span>
             <span className={account.balanceMinor < 0 ? "stat-value neg" : "stat-value"}>
@@ -242,7 +273,9 @@ export function AccountPage({ accountId, currencyCode, categories, onBack }: Pro
       ) : null}
 
       <section className="card" aria-labelledby="history-heading">
-        <h2 id="history-heading">Transaction history</h2>
+        <h2 id="history-heading" tabIndex={-1}>
+          Transaction history
+        </h2>
 
         <form className="filters" onSubmit={(event) => event.preventDefault()} aria-label="Filter transactions">
           <Field label="Search">
